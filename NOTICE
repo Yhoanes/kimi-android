@@ -1,0 +1,11 @@
+Kimi Code for Android (com.km.ide)
+Copyright (c) 2026 Yhoanes (https://github.com/Yhoanes/kimi-android)
+Created and engineered by Yhoanes. Non-commercial use only; attribution mandatory.
+
+This product bundles and adapts open-source software components:
+1. Kimi Code (kimi-code-app / kimi-server-v2 v2.8.1) — Moonshot AI (Apache License 2.0, https://github.com/MoonshotAI/kimi-cli).
+2. Node.js Runtime (v24.x LTS) — Copyright Node.js contributors (MIT License).
+3. Zstandard (libzstd) — Copyright Meta Platforms, Inc. and affiliates (BSD License).
+4. GNU C Library (glibc 2.44 ARM64) & libstdc++6 — Free Software Foundation (LGPL v2.1+ / GPLv3 with GCC Runtime Library Exception).
+5. Termux Bionic Userspace Bootstrap & Ripgrep — Termux Team / BurntSushi (GPLv3 / MIT / Unlicense).
+6. Shizuku rish Bridge — RikkaApps (Apache License 2.0).

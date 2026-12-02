@@ -1,0 +1,32 @@
+#!/system/bin/sh
+RBIN="${0%/*}"; [ "$RBIN" = "$0" ] && RBIN="."; RBIN="$(cd "$RBIN" && pwd)"
+RT="$(cd "$RBIN/.." && pwd)"
+FILES_DIR="$(cd "$RT/.." && pwd)"
+unset LD_LIBRARY_PATH
+unset LD_PRELOAD
+if ! /system/bin/grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
+  if [ -f "$RT/lib/liblse_compat.so" ]; then
+    export LD_PRELOAD="$RT/lib/liblse_compat.so"
+  fi
+fi
+export HOME="${HOME:-$FILES_DIR}"
+export PREFIX="${PREFIX:-$FILES_DIR/usr}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+export KIMI_CODE_HOME="${KIMI_CODE_HOME:-$FILES_DIR/.kimi-code}"
+export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-$FILES_DIR/.cache/v8-compile-cache}"
+export SSL_CERT_FILE="${SSL_CERT_FILE:-$RT/certs/ca-certificates.crt}"
+export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-$RT/certs/ca-certificates.crt}"
+export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$RT/certs/ca-certificates.crt}"
+export SHELL="${SHELL:-$RBIN/bash}"
+export KIMI_SHELL_PATH="${KIMI_SHELL_PATH:-$SHELL}"
+export BROWSER="${BROWSER:-$RBIN/xdg-open}"
+APP_DIR="$RT/kimi-app"
+export KIMI_WEB_ASSETS_DIR="$APP_DIR/web-dist"
+export KIMI_PTY_MODULE="$APP_DIR/node_modules/node-pty"
+if [ -f "$APP_DIR/android-preload.mjs" ]; then
+  case "${NODE_OPTIONS:-}" in
+    *android-preload.mjs*) ;;
+    *) export NODE_OPTIONS="--import $APP_DIR/android-preload.mjs${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+  esac
+fi
+exec "$RT/bin/node.elf" "$APP_DIR/dist/main.mjs" "$@"

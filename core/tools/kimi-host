@@ -1,0 +1,80 @@
+#!/system/bin/sh
+RBIN="${0%/*}"; [ "$RBIN" = "$0" ] && RBIN="."; RBIN="$(cd "$RBIN" && pwd)"
+RT="$(cd "$RBIN/.." && pwd)"
+FILES_DIR="$(cd "$RT/.." && pwd)"
+unset LD_LIBRARY_PATH
+unset LD_PRELOAD
+if ! /system/bin/grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
+  if [ -f "$RT/lib/liblse_compat.so" ]; then
+    export LD_PRELOAD="$RT/lib/liblse_compat.so"
+  fi
+fi
+export HOME="${HOME:-$FILES_DIR}"
+export PREFIX="${PREFIX:-$FILES_DIR/usr}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+export KIMI_CODE_HOME="${KIMI_CODE_HOME:-$FILES_DIR/.kimi-code}"
+export KIMI_ANDROID_LAUNCH_SIGNAL="1"
+export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-$FILES_DIR/.cache/v8-compile-cache}"
+export SSL_CERT_FILE="${SSL_CERT_FILE:-$RT/certs/ca-certificates.crt}"
+export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-$RT/certs/ca-certificates.crt}"
+export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$RT/certs/ca-certificates.crt}"
+export SHELL="${SHELL:-$RBIN/bash}"
+export KIMI_SHELL_PATH="${KIMI_SHELL_PATH:-$SHELL}"
+export BROWSER="${BROWSER:-$RBIN/xdg-open}"
+
+APP_DIR="$RT/kimi-app"
+export KIMI_WEB_ASSETS_DIR="$APP_DIR/web-dist"
+export KIMI_PTY_MODULE="$APP_DIR/node_modules/node-pty"
+
+if [ -f "$APP_DIR/android-preload.mjs" ]; then
+  case "${NODE_OPTIONS:-}" in
+    *android-preload.mjs*) ;;
+    *) export NODE_OPTIONS="--import $APP_DIR/android-preload.mjs${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+  esac
+fi
+
+HOST="127.0.0.1"
+PORT="45227"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --host)
+      HOST="$2"
+      shift 2
+      ;;
+    --port)
+      PORT="$2"
+      shift 2
+      ;;
+    --workspace)
+      export KIMI_SERVER_WORKSPACE="$2"
+      shift 2
+      ;;
+    --token)
+      export KIMI_SERVER_AUTH_TOKEN="$2"
+      shift 2
+      ;;
+    --no-open)
+      shift
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+export KIMI_SERVER_WORKSPACE="${KIMI_SERVER_WORKSPACE:-$FILES_DIR/workspace}"
+
+/system/bin/mkdir -p "$TMPDIR" "$KIMI_CODE_HOME" "$KIMI_CODE_HOME/bin" "$KIMI_CODE_HOME/skills" "$KIMI_CODE_HOME/rules" "$NODE_COMPILE_CACHE" 2>/dev/null || true
+
+# Link Bionic ripgrep into $KIMI_CODE_HOME/bin/rg so rgLocator resolves natively without downloading glibc rg
+if [ ! -e "$KIMI_CODE_HOME/bin/rg" ]; then
+  if [ -x "$RBIN/rg" ]; then
+    /system/bin/ln -sf "$RBIN/rg" "$KIMI_CODE_HOME/bin/rg" 2>/dev/null || true
+  elif [ -x "$PREFIX/bin/rg" ]; then
+    /system/bin/ln -sf "$PREFIX/bin/rg" "$KIMI_CODE_HOME/bin/rg" 2>/dev/null || true
+  fi
+fi
+
+cd "$APP_DIR" || exit 1
+exec "$RT/bin/node.elf" "$APP_DIR/dist/main.mjs" server --host "$HOST" --port "$PORT" --no-open --log-level info

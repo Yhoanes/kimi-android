@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kimi Code</string>
+    <integer name="https_server_port">45227</integer>
+    <string name="oauth_scheme">kimicode</string>
+</resources>

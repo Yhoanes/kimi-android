@@ -1,0 +1,5 @@
+Welcome to Kimi Code for Android (v2.8.1 — Native ARM64)!
+  * Package manager:  pkg update && pkg install <pkg>
+  * Kimi Code CLI:    kimi --version
+  * Shizuku shell:    rish -c "<command>"
+  * Fix paths:        km-fix-paths
