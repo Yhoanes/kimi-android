@@ -449,7 +449,7 @@ index 87d6f7a..3ebad90 100644
        pathClass,
        homeDir: deps.homeDir,
 diff --git a/packages/app-components/src/settings/PluginsPanel.vue b/packages/app-components/src/settings/PluginsPanel.vue
-index 4498ecf..9351ef6 100644
+index cfcc1e2..72c5b0f 100644
 --- a/packages/app-components/src/settings/PluginsPanel.vue
 +++ b/packages/app-components/src/settings/PluginsPanel.vue
 @@ -2,13 +2,16 @@
@@ -469,9 +469,9 @@ index 4498ecf..9351ef6 100644
  } from '@moonshot-ai/app-ui';
  import {
    CUSTOM_INSTALL_ROW_ID,
-@@ -21,6 +24,39 @@ import PluginDetails from './PluginDetails.vue';
- import PluginRow from './PluginRow.vue';
+@@ -23,6 +26,39 @@ import WebBridgeGuideDialog from './WebBridgeGuideDialog.vue';
  import { pluginErrorMessage } from './pluginErrorMessage';
+ import { usePluginCapabilityGuides } from './usePluginCapabilityGuides';
  
 +interface Arm64CatalogItem {
 +  name: string;
@@ -509,9 +509,9 @@ index 4498ecf..9351ef6 100644
  const { t, locale } = useI18n();
  const {
    state,
-@@ -35,13 +71,7 @@ const {
-   busyKey,
- } = usePlugins({ locale });
+@@ -50,13 +86,7 @@ const {
+   requestCuPermissionsFromDetail,
+ } = usePluginCapabilityGuides(rows);
  
 -onMounted(() => {
 -  clearRowErrors();
@@ -524,7 +524,7 @@ index 4498ecf..9351ef6 100644
  
  const activeView = ref<PluginView>('marketplace');
  const selectedRowId = ref<string | null>(null);
-@@ -51,12 +81,240 @@ const customSource = ref('');
+@@ -66,12 +96,240 @@ const customSource = ref('');
  const panelRef = ref<HTMLElement | null>(null);
  let detailsReturnRowId: string | null = null;
  
@@ -766,7 +766,7 @@ index 4498ecf..9351ef6 100644
      ? undefined
      : (activeView.value === 'installed' ? installedRows.value : marketplaceRows.value)
        .find((row) => selectionId(row, activeView.value) === selectedRowId.value),
-@@ -68,13 +326,27 @@ watch(selectedRow, () => {
+@@ -83,13 +341,27 @@ watch(selectedRow, () => {
    }
  });
  
@@ -799,7 +799,7 @@ index 4498ecf..9351ef6 100644
  }
  
  function matchesSearch(row: PluginViewModel): boolean {
-@@ -84,6 +356,32 @@ function matchesSearch(row: PluginViewModel): boolean {
+@@ -99,6 +371,32 @@ function matchesSearch(row: PluginViewModel): boolean {
      .some((value) => value.toLocaleLowerCase().includes(query));
  }
  
@@ -832,7 +832,7 @@ index 4498ecf..9351ef6 100644
  const visibleOfficialRows = computed(() => officialRows.value.filter(matchesSearch));
  const visibleCuratedRows = computed(() => curatedRows.value.filter(matchesSearch));
  const marketplaceSections = computed(() => [
-@@ -95,6 +393,7 @@ const installedSections = computed(() => [
+@@ -110,6 +408,7 @@ const installedSections = computed(() => [
    { key: 'marketplace', title: t('settings.plugins.marketplaceGroup'), rows: installedGroups.value.marketplace },
  ]);
  
@@ -840,7 +840,7 @@ index 4498ecf..9351ef6 100644
  const customBusy = computed(() => state.busy[busyKey(CUSTOM_INSTALL_ROW_ID, 'install')] === true);
  const customError = computed(() => pluginErrorMessage(state.rowErrors[CUSTOM_INSTALL_ROW_ID], t));
  
-@@ -151,20 +450,30 @@ async function closeDetails(): Promise<void> {
+@@ -166,20 +465,30 @@ async function closeDetails(): Promise<void> {
          <div class="pp-tools">
            <div
              class="pp-search"
@@ -876,7 +876,7 @@ index 4498ecf..9351ef6 100644
              <Icon name="plus" size="md" />
              {{ t('settings.plugins.customInstall') }}
            </Button>
-@@ -206,7 +515,11 @@ async function closeDetails(): Promise<void> {
+@@ -221,7 +530,11 @@ async function closeDetails(): Promise<void> {
            </Button>
          </template>
        </Dialog>
@@ -889,7 +889,7 @@ index 4498ecf..9351ef6 100644
          <span>{{ t('settings.plugins.catalogUnavailable') }}</span>
          <Button size="sm" variant="ghost" @click="refresh(true)">
            {{ t('settings.plugins.retry') }}
-@@ -214,12 +527,95 @@ async function closeDetails(): Promise<void> {
+@@ -229,12 +542,95 @@ async function closeDetails(): Promise<void> {
        </div>
      </template>
  
@@ -987,16 +987,16 @@ index 4498ecf..9351ef6 100644
        <span class="pp-load-error-text">{{ state.error }}</span>
        <Button size="sm" variant="secondary" @click="refresh(true)">
          {{ t('settings.plugins.retry') }}
-@@ -229,7 +625,7 @@ async function closeDetails(): Promise<void> {
+@@ -244,7 +640,7 @@ async function closeDetails(): Promise<void> {
      <PluginDetails
        v-else-if="selectedRow"
        :row="selectedRow"
 -      :source-view="activeView"
 +      :source-view="activeView === 'installed' ? 'installed' : 'marketplace'"
+       :cu-permission-waiting="cuPermissionWaiting"
        @back="closeDetails"
-     />
- 
-@@ -258,6 +654,58 @@ async function closeDetails(): Promise<void> {
+       @installed="onPluginInstalled"
+@@ -278,6 +674,58 @@ async function closeDetails(): Promise<void> {
        </div>
  
        <div v-else class="pp-view">
@@ -1055,7 +1055,7 @@ index 4498ecf..9351ef6 100644
          <section
            v-for="section in installedSections"
            v-show="section.rows.length > 0"
-@@ -276,7 +724,7 @@ async function closeDetails(): Promise<void> {
+@@ -296,7 +744,7 @@ async function closeDetails(): Promise<void> {
            </div>
          </section>
          <EmptyState
@@ -1064,7 +1064,7 @@ index 4498ecf..9351ef6 100644
            :title="t('settings.plugins.installedEmpty')"
          />
        </div>
-@@ -412,5 +860,106 @@ async function closeDetails(): Promise<void> {
+@@ -440,5 +888,106 @@ async function closeDetails(): Promise<void> {
    gap: var(--space-4);
  }
  
@@ -1419,10 +1419,10 @@ index 0000000..b354282
 +};
 diff --git a/packages/app-i18n/src/locales/ar/account.ts b/packages/app-i18n/src/locales/ar/account.ts
 new file mode 100644
-index 0000000..f679589
+index 0000000..a0bbdfa
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/ar/account.ts
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,27 @@
 +export default {
 +  title: 'الحساب',
 +  subtitle: 'إدارة حسابك',
@@ -1430,6 +1430,25 @@ index 0000000..f679589
 +  navigation: 'التنقل في الحساب',
 +  signOut: 'تسجيل الخروج',
 +  signOutFailed: 'فشل تسجيل الخروج. تحقق من اتصالك وحاول مجددًا',
++  workspaceSection: 'مساحة العمل',
++  personalWorkspace: 'مساحة العمل الشخصية',
++  businessWorkspace: 'مساحة عمل الأعمال',
++  moreWorkspaces: 'المزيد من مساحات العمل',
++  searchWorkspaces: 'البحث في مساحات العمل',
++  noMatchingWorkspaces: 'لا توجد مساحات عمل مطابقة',
++  clearSearch: 'مسح البحث',
++  loadingWorkspaces: 'جارٍ تحميل مساحات العمل…',
++  loadWorkspacesFailed: 'تعذّر تحميل مساحات العمل',
++  retryWorkspaces: 'إعادة المحاولة',
++  switchSuccessToast: 'تم التبديل إلى {name}. ستُحتسب الفوترة وفقاً لذلك.',
++  switchFailedTitle: 'تعذّر تبديل مساحة العمل',
++  switchBusyMessage: 'أنهِ الاستجابة النشطة أو أوقفها قبل تبديل مساحات العمل.',
++  workspaceDisabledTitle: 'مساحة عمل الأعمال معطّلة',
++  workspaceDisabledHint: 'معطّلة. تواصل مع مسؤول مساحة العمل.',
++  membershipRevokedTitle: 'تمت إزالتك من مساحة عمل الأعمال',
++  membershipRevokedBody:
++    'تمت إزالتك من عضوية الأعمال، ولن يتوفر لك الوصول إلى مساحة العمل بعد الآن. يرجى تسجيل الدخول مجدداً. إذا كانت لديك أي استفسارات، تواصل مع مسؤول الأعمال لديك.',
++  membershipRevokedConfirm: 'تأكيد',
 +} as const;
 diff --git a/packages/app-i18n/src/locales/ar/admin.ts b/packages/app-i18n/src/locales/ar/admin.ts
 new file mode 100644
@@ -3203,10 +3222,10 @@ index 0000000..84951cc
 +} as const;
 diff --git a/packages/app-i18n/src/locales/ar/settings.ts b/packages/app-i18n/src/locales/ar/settings.ts
 new file mode 100644
-index 0000000..8eb82b1
+index 0000000..1c3f9f8
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/ar/settings.ts
-@@ -0,0 +1,427 @@
+@@ -0,0 +1,432 @@
 +export default {
 +  title: 'الإعدادات',
 +  close: 'إغلاق (Esc)',
@@ -3326,7 +3345,6 @@ index 0000000..8eb82b1
 +    install: 'تثبيت',
 +    installing: 'جارٍ التثبيت…',
 +    update: 'تحديث',
-+    updateTo: 'التحديث إلى {version}',
 +    remove: 'إلغاء التثبيت',
 +    removeConfirmTitle: 'إلغاء تثبيت الإضافة',
 +    stopProcessesConfirmTitle: 'إيقاف العمليات ومتابعة التثبيت',
@@ -3366,9 +3384,15 @@ index 0000000..8eb82b1
 +    customInstallPlaceholder: 'https://… أو /path/to/plugin',
 +    customInstallHint: 'يقبل رابط https لملف zip، أو رابط مستودع GitHub، أو مسار مجلد محلي.',
 +    missingManifest: 'تعذّر تثبيت الإضافة من {source}: لم يتم العثور على ملف البيان في kimi.plugin.json أو .kimi-plugin/plugin.json',
-+    extensionHintTitle: 'تبقّت خطوة واحدة: تثبيت امتداد المتصفح',
-+    extensionGuide: 'تثبيت يدوي',
-+    dismissHint: 'تجاهل',
++    webbridgeDisconnected: 'الامتداد غير متصل',
++    webbridgeGuideTitle: 'ربط امتداد المتصفح',
++    webbridgeGuideDescription: 'اختر متصفحاً، ثم ثبّت وفعّل امتداد Kimi للمتصفح من متجر الامتدادات الخاص به',
++    webbridgeGuideLater: 'ربما لاحقاً',
++    webbridgeGuideDone: 'تم',
++    cuPermissionMissing: 'الأذونات غير مفعّلة',
++    cuPermissionWaiting: 'بانتظار الأذونات…',
++    cuPermissionRequestFailedTitle: 'تعذّر فتح إعدادات الأذونات',
++    cuPermissionRequestFailedMessage: 'تأكد من تثبيت KimiCU ثم حاول مجدداً',
 +    catalogUnavailable: 'فهرس المتجر غير متاح حالياً. لا يزال بإمكانك إدارة الإضافات المثبّتة في «إضافاتي»',
 +  },
 +  appearance: 'المظهر',
@@ -5390,13 +5414,13 @@ index 0000000..3baf977
 +} as const;
 diff --git a/packages/app-i18n/src/locales/ar/worktreeSession.ts b/packages/app-i18n/src/locales/ar/worktreeSession.ts
 new file mode 100644
-index 0000000..24332f4
+index 0000000..b9e7168
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/ar/worktreeSession.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,23 @@
 +export default {
 +  mainDirectory: 'المجلد الرئيسي',
-+  createdFrom: 'أُنشئ من {ref}',
++  createdFrom: 'Worktree من {ref}',
 +  remoteBase: 'أُنشئ من أحدث شيفرة بعيدة',
 +  worktreeMissing: 'مجلد Worktree غير موجود',
 +  directoryMissing: 'المجلد غير موجود',
@@ -5408,13 +5432,10 @@ index 0000000..24332f4
 +  statsErrorBody: 'حدث خطأ أثناء إحصاء التغييرات. عدد الأسطر غير متاح مؤقتاً.',
 +  prErrorTitle: 'لم يتم تحديث حالة PR',
 +  prErrorBody: 'انتهت مهلة قراءة حالة PR. بيانات طلب الدمج (PR) غير متاحة مؤقتاً.',
-+  refreshErrorTitle: 'لم يتم تحديث الحالة',
-+  refreshErrorBody: 'انتهت مهلة التحديث. البيانات أدناه من التحديث السابق.',
 +  retry: 'إعادة المحاولة',
 +  copyOutput: 'نسخ المخرجات',
 +  outputCopied: 'تم النسخ',
 +  copyFailed: 'فشل النسخ',
-+  refresh: 'تحديث',
 +  showError: 'إظهار التفاصيل',
 +  rowWorktree: 'Worktree',
 +  rowSettingUp: 'جارٍ إنشاء Worktree',
@@ -5523,10 +5544,10 @@ index 0000000..f5f17c9
 +};
 diff --git a/packages/app-i18n/src/locales/es/account.ts b/packages/app-i18n/src/locales/es/account.ts
 new file mode 100644
-index 0000000..9ccf730
+index 0000000..35fc98a
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/es/account.ts
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,27 @@
 +export default {
 +  title: 'Cuenta',
 +  subtitle: 'Administra tu cuenta',
@@ -5534,6 +5555,25 @@ index 0000000..9ccf730
 +  navigation: 'Navegación de la cuenta',
 +  signOut: 'Cerrar sesión',
 +  signOutFailed: 'Error al cerrar sesión. Comprueba tu conexión e inténtalo de nuevo',
++  workspaceSection: 'Espacio de trabajo',
++  personalWorkspace: 'Espacio de trabajo personal',
++  businessWorkspace: 'Espacio de trabajo empresarial',
++  moreWorkspaces: 'Más espacios de trabajo',
++  searchWorkspaces: 'Buscar espacios de trabajo',
++  noMatchingWorkspaces: 'No hay espacios de trabajo que coincidan',
++  clearSearch: 'Borrar búsqueda',
++  loadingWorkspaces: 'Cargando espacios de trabajo…',
++  loadWorkspacesFailed: 'No se pudieron cargar los espacios de trabajo',
++  retryWorkspaces: 'Reintentar',
++  switchSuccessToast: 'Cambiado a {name}. El uso se facturará en consecuencia.',
++  switchFailedTitle: 'No se pudo cambiar de espacio de trabajo',
++  switchBusyMessage: 'Termina o detén la respuesta activa antes de cambiar de espacio de trabajo.',
++  workspaceDisabledTitle: 'Espacio de trabajo empresarial deshabilitado',
++  workspaceDisabledHint: 'Deshabilitado. Contacta con el administrador de tu espacio de trabajo.',
++  membershipRevokedTitle: 'Eliminado del espacio de trabajo empresarial',
++  membershipRevokedBody:
++    'Has sido eliminado de la membresía empresarial. Tu acceso al espacio de trabajo dejará de estar disponible. Inicia sesión de nuevo. Si tienes preguntas, contacta con tu administrador empresarial.',
++  membershipRevokedConfirm: 'Confirmar',
 +} as const;
 diff --git a/packages/app-i18n/src/locales/es/admin.ts b/packages/app-i18n/src/locales/es/admin.ts
 new file mode 100644
@@ -7307,10 +7347,10 @@ index 0000000..27b0eac
 +} as const;
 diff --git a/packages/app-i18n/src/locales/es/settings.ts b/packages/app-i18n/src/locales/es/settings.ts
 new file mode 100644
-index 0000000..eecf280
+index 0000000..6d8618c
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/es/settings.ts
-@@ -0,0 +1,427 @@
+@@ -0,0 +1,432 @@
 +export default {
 +  title: 'Configuración',
 +  close: 'Cerrar (Esc)',
@@ -7430,7 +7470,6 @@ index 0000000..eecf280
 +    install: 'Instalar',
 +    installing: 'Instalando…',
 +    update: 'Actualizar',
-+    updateTo: 'Actualizar a {version}',
 +    remove: 'Desinstalar',
 +    removeConfirmTitle: 'Desinstalar plugin',
 +    stopProcessesConfirmTitle: 'Detener procesos y continuar con la instalación',
@@ -7470,9 +7509,15 @@ index 0000000..eecf280
 +    customInstallPlaceholder: 'https://… o /ruta/al/plugin',
 +    customInstallHint: 'Acepta una URL https de archivo zip, una URL de repositorio de GitHub o una ruta de directorio local.',
 +    missingManifest: 'No se puede instalar el plugin desde {source}: no se encontró ningún manifiesto en kimi.plugin.json ni en .kimi-plugin/plugin.json',
-+    extensionHintTitle: 'Falta un paso: instala la extensión del navegador',
-+    extensionGuide: 'Instalación manual',
-+    dismissHint: 'Descartar',
++    webbridgeDisconnected: 'Extensión no conectada',
++    webbridgeGuideTitle: 'Conectar extensión del navegador',
++    webbridgeGuideDescription: 'Selecciona un navegador y luego instala y habilita la extensión del navegador de Kimi desde su tienda de extensiones',
++    webbridgeGuideLater: 'Quizás más tarde',
++    webbridgeGuideDone: 'Listo',
++    cuPermissionMissing: 'Permisos no habilitados',
++    cuPermissionWaiting: 'Esperando permisos…',
++    cuPermissionRequestFailedTitle: 'No se pudo abrir la configuración de permisos',
++    cuPermissionRequestFailedMessage: 'Asegúrate de que KimiCU esté instalado e inténtalo de nuevo',
 +    catalogUnavailable: 'El catálogo del marketplace no está disponible. Aún puedes administrar los plugins instalados en Mis plugins',
 +  },
 +  appearance: 'Apariencia',
@@ -9490,13 +9535,13 @@ index 0000000..b221f8e
 +} as const;
 diff --git a/packages/app-i18n/src/locales/es/worktreeSession.ts b/packages/app-i18n/src/locales/es/worktreeSession.ts
 new file mode 100644
-index 0000000..e144b86
+index 0000000..e78a844
 --- /dev/null
 +++ b/packages/app-i18n/src/locales/es/worktreeSession.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,23 @@
 +export default {
 +  mainDirectory: 'Directorio principal',
-+  createdFrom: 'Creado desde {ref}',
++  createdFrom: 'Worktree desde {ref}',
 +  remoteBase: 'Creado desde el código remoto más reciente',
 +  worktreeMissing: 'El directorio del Worktree no existe',
 +  directoryMissing: 'El directorio no existe',
@@ -9508,13 +9553,10 @@ index 0000000..e144b86
 +  statsErrorBody: 'Ocurrió un error al contar los cambios. El conteo de líneas no está disponible temporalmente.',
 +  prErrorTitle: 'Estado del PR no actualizado',
 +  prErrorBody: 'Se agotó el tiempo de espera al leer el estado del PR. El PR no está disponible temporalmente.',
-+  refreshErrorTitle: 'Estado no actualizado',
-+  refreshErrorBody: 'Se agotó el tiempo de espera al actualizar. Los datos mostrados corresponden a la actualización anterior.',
 +  retry: 'Reintentar',
 +  copyOutput: 'Copiar salida',
 +  outputCopied: 'Copiado',
 +  copyFailed: 'Error al copiar',
-+  refresh: 'Actualizar',
 +  showError: 'Mostrar detalles',
 +  rowWorktree: 'Worktree',
 +  rowSettingUp: 'Creando Worktree',
@@ -9593,18 +9635,18 @@ index 2967a06..e39470e 100644
    const initial = await loadOrCreateServerToken(homeDir);
    const initialStat = statSync(tokenPath);
 diff --git a/packages/kap-server/src/start.ts b/packages/kap-server/src/start.ts
-index 0c09ceb..ee62219 100644
+index af68398..9bf19c3 100644
 --- a/packages/kap-server/src/start.ts
 +++ b/packages/kap-server/src/start.ts
-@@ -70,6 +70,7 @@ import { SessionEventBroadcaster } from './transport/ws/v1/sessionEventBroadcast
- import type { ConfigWarningItem } from './transport/ws/v1/events';
+@@ -68,6 +68,7 @@ import { extractWsBearerToken } from './transport/ws/bearerProtocol';
+ import { SessionEventBroadcaster, toConfigWarningItems } from './transport/ws/v1/sessionEventBroadcaster';
  import { registerWsV1, WS_PATH as WS_PATH_V1 } from './transport/ws/v1/registerWsV1';
  import { registerWsDebug, WS_DEBUG_PATH } from './transport/ws/debug/registerWsDebug';
 +import { registerWsAndroidPty, WS_ANDROID_PTY_PATH } from './transport/ws/androidPty';
  import { startUnixRpcServer } from './transport/stdioRpc';
  import { getServerVersion } from './version';
  import { classify } from './security/bindClassify';
-@@ -575,6 +576,7 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -561,6 +562,7 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
      broadcaster,
    });
    const wssDebug = debugEndpoints ? registerWsDebug() : undefined;
@@ -9612,7 +9654,7 @@ index 0c09ceb..ee62219 100644
  
    const handleUpgrade = async (
      req: IncomingMessage,
-@@ -584,7 +586,8 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -570,7 +572,8 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
      const url = req.url ?? '';
      const isV1 = url === WS_PATH_V1 || url.startsWith(`${WS_PATH_V1}?`);
      const isDebug = url === WS_DEBUG_PATH || url.startsWith(`${WS_DEBUG_PATH}?`);
@@ -9622,7 +9664,7 @@ index 0c09ceb..ee62219 100644
      const hostProxyTarget = matchHostProxyPath(url);
      if (wss === undefined && hostProxyTarget === undefined) {
        socket.destroy();
-@@ -614,7 +617,17 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -600,7 +603,17 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
        const authHeader = req.headers.authorization;
        const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : null;
        const protocolToken = extractWsBearerToken(req.headers['sec-websocket-protocol']);
@@ -9641,7 +9683,7 @@ index 0c09ceb..ee62219 100644
        let ok = false;
        if (candidate !== null) {
          try {
-@@ -665,6 +678,7 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -651,6 +664,7 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
      connectionRegistry.closeAll('server shutting down');
      wssV1.close();
      wssDebug?.close();
@@ -9649,7 +9691,7 @@ index 0c09ceb..ee62219 100644
      await broadcaster.close();
    });
  
-@@ -711,6 +725,15 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -697,6 +711,15 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
  
      registerHostProxyRoutes(app, hostBridges);
  
@@ -9665,7 +9707,7 @@ index 0c09ceb..ee62219 100644
      app.get('/asyncapi.json', async (_req, reply) => {
        return reply
          .type('application/json')
-@@ -740,6 +763,14 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
+@@ -726,6 +749,14 @@ export async function startServer(opts: ServerStartOptions): Promise<RunningServ
        const address = app.server.address();
        boundPort = typeof address === 'object' && address !== null ? address.port : port;
        await registration.update({ port: boundPort });

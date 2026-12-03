@@ -529,10 +529,10 @@
       var host = getHost();
       try {
         if (host && typeof host.getAppVersion === "function") {
-          return host.getAppVersion() || "2.8.1-r3";
+          return host.getAppVersion() || "2.9.0-r1";
         }
       } catch (_) {}
-      return "2.8.1-r3";
+      return "2.9.0-r1";
     },
     pickDirectory: pickDirectoryNative,
     openExternal: openExternalNative,
