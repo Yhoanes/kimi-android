@@ -9,10 +9,11 @@
   <p><font color="#7d8590">Standalone <b>Moonshot AI Kimi Code (<code>v2.8.1</code>)</b> autonomous coding agent workbench &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero Electron, zero cloud relay, zero Gradle).</font></p>
 
   <p>
-    <code>v2.8.1-r2</code> &nbsp;&bull;&nbsp;
+    <code>v2.8.1-r3</code> &nbsp;&bull;&nbsp;
     <code>Android 9.0+ (API 28+)</code> &nbsp;&bull;&nbsp;
     <code>Direct Kernel execve() ARM64</code> &nbsp;&bull;&nbsp;
     <code>Vue 3 Desktop UI + xterm.js PTY</code> &nbsp;&bull;&nbsp;
+    <code>EN / ZH / ES / AR (Full RTL)</code> &nbsp;&bull;&nbsp;
     <code>Android Keystore AES-256-GCM</code> &nbsp;&bull;&nbsp;
     <code>Native Rust Zstd Bootstrap (~1.3s)</code> &nbsp;&bull;&nbsp;
     <code>Live GitHub ARM64 Plugin Marketplace</code> &nbsp;&bull;&nbsp;
@@ -39,7 +40,7 @@
 
 ## Architectural Overview
 
-**Kimi Code for Android (`v2.8.1-r2`)** brings Moonshot AI's official open-source **Kimi Code (`@moonshot-ai/kap-server` + `agent-core-v2` + `minidb` + `tree-sitter-bash` + Vue 3 Desktop Web UI)** directly to Android phones and tablets as a self-contained `75 MB` native ARM64 APK (`com.km.ide`).
+**Kimi Code for Android (`v2.8.1-r3`)** brings Moonshot AI's official open-source **Kimi Code (`@moonshot-ai/kap-server` + `agent-core-v2` + `minidb` + `tree-sitter-bash` + Vue 3 Desktop Web UI)** directly to Android phones and tablets as a self-contained `75 MB` native ARM64 APK (`com.km.ide`).
 
 Instead of slow `proot-distro` containers, emulated Linux VMs, or remote SSH relays, **Kimi Code for Android** executes directly on mobile ARM64 silicon via Linux kernel `execve()`: combining a zero-dependency **Native Rust + Zstandard JNI bootstrap engine (`libkm_bootstrap.so`)**, an isolated `Node.js v24.22.3 LTS` + `glibc 2.44` ARM64 runtime (`PT_INTERP` + `$ORIGIN` RPATH + `liblse_compat.so` + `@lydell/node-pty` + persistent V8 `NODE_COMPILE_CACHE`), hardware-backed **Android Keystore AES-256-GCM** credential sealing, and a complete **10-byte prefix-parity Android Bionic Linux userspace** (`/data/user/0/com.km.ide/files/usr`) powered by **`km-box`**.
 
@@ -75,15 +76,15 @@ flowchart LR
 | **Interactive ARM64 `xterm.js` Terminal** | Compiles Kimi Code Desktop's full `TerminalPanel` and wires `window.kimiDesktop` to an authenticated WebSocket PTY bridge (`/api/android/pty`) backed by Linux ARM64 `@lydell/node-pty` + native Bionic `bash`, `pkg`, `git`, and `km-box` with zero Termux dependency. |
 | **Native Rust + Zstandard Bootstrap (`libkm_bootstrap.so`)** | Memory-maps (`mmap` + `MADV_SEQUENTIAL`) `ZIP_STORED` `.tar.zst` archives directly from the APK with 16 KB page alignment, verifies SHA-256 in memory, extracts `kimi-core.tar.zst` in **~1.3s**, and performs in-place 31-byte ELF, symlink, and shebang prefix fixups (`< 1 ms` manifest-stamp fast-path on daily launches). |
 | **Capability-Hardened Security &amp; Keystore Vault** | Seals a persistent 256-bit master secret inside hardware **Android Keystore (`AES-256-GCM`)** passed strictly in memory (`KIMI_CREDENTIAL_SECRET`), binds a randomized WebView interface gated by a per-session 256-bit constant-time `bridgeAuthToken` scrubbed from `window`, enforces canonical Zip-Slip/symlink guards, and uses `0%` idle CPU `inotify` (`FileObserver`) IPC queues. |
-| **Native UI Integrations (Zero Floating Overlays)** | All Android features live natively inside Kimi Code's own Vue 3 components via [`patches/kimi-android-parity.patch`](patches/kimi-android-parity.patch) and `window.__KM_ANDROID_PLATFORM__`: **`ARM64` Plugin Marketplace** inside **Settings &rarr; Plugins**, **OLED Pure Black** inside **Settings &rarr; General &rarr; Appearance**, **In-App GitHub Releases OTA Updater** inside **Settings &rarr; About** (`UpdateIndicator.vue` + `UpdateDialog.vue`), **Android SAF** folder picker, and **Chrome Custom Tabs OAuth** (`kimicode://oauth-success`). |
+| **Native UI Integrations (Zero Floating Overlays)** | All Android features live natively inside Kimi Code's own Vue 3 components via [`patches/kimi-android-parity.patch`](patches/kimi-android-parity.patch) and `window.__KM_ANDROID_PLATFORM__`: **4 Built-in Languages (`English`, `简体中文`, `Español`, `العربية` with full RTL &amp; bidirectional chat/composer support while keeping code/diffs/terminal strictly LTR)**, **`ARM64` Plugin Marketplace** inside **Settings &rarr; Plugins**, **OLED Pure Black** inside **Settings &rarr; General &rarr; Appearance**, **In-App GitHub Releases OTA Updater** inside **Settings &rarr; About** (`UpdateIndicator.vue` + `UpdateDialog.vue`), **Android SAF** folder picker, and **Chrome Custom Tabs OAuth** (`kimicode://oauth-success`). |
 | **Native Bionic `km-box` Userspace &amp; Bridges** | Pure-Bionic ARM64 Rust multicall toolkit (`km-box`, `pkg`, `km-daemon`, `km-fix-paths`, `km-notify`), `libkm-go-dns.so` + `libtermux-exec.so` preload shims, `rg`, `bash`, `git`, `curl`, complete `runtime/bin` bridges, and auto-configured `rish` (ADB Bridge / Shizuku). |
 
 ---
 
 ## Visual Walkthrough
 
-### 1. Native Onboarding, Themes &amp; Flexible Model Providers (Kimi OAuth + BYOK)
-Choose your language, appearance (`System`, `Moon bright`, or `Moon dark`), and sign in seamlessly with **`kimi.com` / `kimi.ai`** via Chrome Custom Tabs — or bring your own API key (**Gemini**, **OpenAI**, **OpenRouter**, **Anthropic**, or local OpenAI-compatible endpoints):
+### 1. Native Onboarding, Languages (EN / ZH / ES / AR RTL), Themes &amp; Flexible Model Providers
+Choose your language (**English**, **简体中文**, **Español**, or **العربية** with full RTL layout and bidirectional writing), appearance (`System`, `Moon bright`, or `Moon dark`), and sign in seamlessly with **`kimi.com` / `kimi.ai`** via Chrome Custom Tabs — or bring your own API key (**Gemini**, **OpenAI**, **OpenRouter**, **Anthropic**, or local OpenAI-compatible endpoints):
 
 <p align="center">
   <img src="docs/assets/onboarding_welcome.jpg" alt="Kimi Code for Android — Welcome Onboarding &amp; Theme Picker" width="48%" />
@@ -159,14 +160,14 @@ Complete Android-tuned desktop settings parity — **General** (native **OLED Pu
 ## Installation &amp; Building From Source
 
 ### Option A — Install Official Signed Release APK (OTA-Enabled)
-1. Download `KimiCode-v2.8.1-r2.apk` from [**GitHub Releases**](https://github.com/Yhoanes/kimi-android/releases/latest).
+1. Download `KimiCode-v2.8.1-r3.apk` from [**GitHub Releases**](https://github.com/Yhoanes/kimi-android/releases/latest).
 2. Install on your Android phone or tablet (future releases update seamlessly in-place via **Settings &rarr; About &rarr; Check for updates** with RSA-4096 signing-certificate SHA-256 verification without losing chats, API keys, or workspaces):
    ```bash
    # Via ADB from PC:
-   adb install -r KimiCode-v2.8.1-r2.apk
+   adb install -r KimiCode-v2.8.1-r3.apk
 
    # Or on-device via AGY ADB Bridge / Shizuku:
-   rish -c "pm install -r /sdcard/Download/KimiCode-v2.8.1-r2.apk"
+   rish -c "pm install -r /sdcard/Download/KimiCode-v2.8.1-r3.apk"
    ```
 
 ### Option B — Gradle-Free Deterministic Build Pipeline
@@ -178,10 +179,10 @@ Place your production signing configuration at `~/.keys/kimi-signing.env` (or se
 git clone https://github.com/Yhoanes/kimi-android.git
 cd kimi-android
 
-# Production Release APK -> dist/KimiCode-v2.8.1-r2.apk (package: com.km.ide, port: 45227, v3 RSA-4096 signed)
+# Production Release APK -> dist/KimiCode-v2.8.1-r3.apk (package: com.km.ide, port: 45227, v3 RSA-4096 signed)
 python build.py
 
-# Side-by-Side Dev APK -> dist/KimiCode-dev-v2.8.1-r2.apk (package: com.km.dev, port: 45228)
+# Side-by-Side Dev APK -> dist/KimiCode-dev-v2.8.1-r3.apk (package: com.km.dev, port: 45228)
 python build.py --dev
 ```
 

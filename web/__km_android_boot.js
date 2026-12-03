@@ -112,6 +112,23 @@
 (function () {
   "use strict";
 
+  // Pre-apply persisted locale & RTL direction (synced with Arabic) before Vue mounts to avoid layout flicker
+  try {
+    var savedLoc = localStorage.getItem("kimi-locale");
+    if (!savedLoc && typeof navigator !== "undefined" && navigator.language) {
+      var navLang = String(navigator.language).toLowerCase();
+      if (navLang.indexOf("ar") === 0) savedLoc = "ar";
+      else if (navLang.indexOf("es") === 0) savedLoc = "es";
+      else if (navLang.indexOf("zh") === 0) savedLoc = "zh";
+    }
+    if (savedLoc && document.documentElement) {
+      var isRtl = String(savedLoc).toLowerCase().indexOf("ar") === 0;
+      document.documentElement.setAttribute("lang", savedLoc);
+      document.documentElement.setAttribute("dir", isRtl ? "rtl" : "ltr");
+      document.documentElement.dataset.dir = isRtl ? "rtl" : "ltr";
+    }
+  } catch (_) {}
+
   function getHost() {
     var h = window.Android || window.AndroidBridge || null;
     if (h && !window.AndroidBridge) {
@@ -512,10 +529,10 @@
       var host = getHost();
       try {
         if (host && typeof host.getAppVersion === "function") {
-          return host.getAppVersion() || "2.8.1-r2";
+          return host.getAppVersion() || "2.8.1-r3";
         }
       } catch (_) {}
-      return "2.8.1-r2";
+      return "2.8.1-r3";
     },
     pickDirectory: pickDirectoryNative,
     openExternal: openExternalNative,
